@@ -10,6 +10,7 @@ import android.view.View
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -23,8 +24,10 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.stealthlock.data.LockConfig
+import com.stealthlock.data.LockModule
 import com.stealthlock.data.SecurityRepository
 import com.stealthlock.ui.lock.LockOverlayScreen
+import com.stealthlock.ui.theme.ObsidianColors
 import com.stealthlock.ui.theme.StealthLockTheme
 
 class OverlayLockManager(
@@ -43,6 +46,7 @@ class OverlayLockManager(
     fun showLockOverlay(
         packageName: String,
         config: LockConfig,
+        methodOverride: LockModule? = null,
         onBiometricRequested: () -> Unit,
         onCancelled: () -> Unit
     ): Boolean {
@@ -64,13 +68,7 @@ class OverlayLockManager(
         val container = object : FrameLayout(context) {
             override fun dispatchKeyEvent(event: KeyEvent): Boolean {
                 if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
-                    val home = Intent(Intent.ACTION_MAIN).apply {
-                        addCategory(Intent.CATEGORY_HOME)
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    runCatching { context.startActivity(home) }
-                    onCancelled()
-                    dismissOverlay()
+                    cancelToHome(onCancelled)
                     return true
                 }
                 return super.dispatchKeyEvent(event)
@@ -95,6 +93,7 @@ class OverlayLockManager(
                         config = config,
                         targetAppLabel = repo.resolveAppName(packageName),
                         repo = repo,
+                        activeMethodOverride = methodOverride,
                         onTriggerBiometric = {
                             dismissOverlay()
                             onBiometricRequested()
@@ -103,15 +102,7 @@ class OverlayLockManager(
                             repo.markTemporarilyUnlocked(packageName)
                             dismissOverlay()
                         },
-                        onCancelToHome = {
-                            val home = Intent(Intent.ACTION_MAIN).apply {
-                                addCategory(Intent.CATEGORY_HOME)
-                                flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                            }
-                            runCatching { context.startActivity(home) }
-                            onCancelled()
-                            dismissOverlay()
-                        }
+                        onCancelToHome = { cancelToHome(onCancelled) }
                     )
                 }
             }
@@ -154,6 +145,53 @@ class OverlayLockManager(
             dismissOverlay()
             false
         }
+    }
+
+    private var cover: View? = null
+
+    /** A plain dark window that hides the locked app and blocks touches while the fingerprint screen opens. */
+    fun showCover() {
+        val wm = windowManager ?: return
+        if (cover != null || !Settings.canDrawOverlays(context)) return
+        val view = View(context).apply { setBackgroundColor(ObsidianColors.Background.toArgb()) }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            // Not focusable, so the fingerprint screen gets the focus as usual
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.OPAQUE
+        ).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        runCatching {
+            wm.addView(view, params)
+            cover = view
+        }
+    }
+
+    fun hideCover() {
+        val view = cover ?: return
+        cover = null
+        runCatching { windowManager?.removeViewImmediate(view) }
+    }
+
+    private fun cancelToHome(onCancelled: () -> Unit) {
+        val home = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        runCatching { context.startActivity(home) }
+        onCancelled()
+        // This phone may block the way Home too. Then the lock must stay until the monitor sees the user leave.
+        if (XiaomiSettings.isBackgroundPopupAllowed(context) != false) dismissOverlay()
     }
 
     /** The lock screen is dark, so the clock and the navigation buttons must be light to stay visible. */

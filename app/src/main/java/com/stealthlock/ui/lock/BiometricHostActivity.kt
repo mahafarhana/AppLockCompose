@@ -29,6 +29,7 @@ class BiometricHostActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isReady = false
         isShowing = true
         targetPackage = intent.getStringExtra(EXTRA_TARGET_PACKAGE).orEmpty()
 
@@ -84,8 +85,15 @@ class BiometricHostActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Leave time for the first frame, so nothing shows through when the cover goes
+        window.decorView.postDelayed({ isReady = true }, 100L)
+    }
+
     override fun onDestroy() {
         isShowing = false
+        isReady = false
         super.onDestroy()
     }
 
@@ -155,5 +163,10 @@ class BiometricHostActivity : AppCompatActivity() {
         const val EXTRA_TARGET_PACKAGE = "extra_target_package"
         @Volatile
         var isShowing: Boolean = false
+
+        /** True once this screen is drawn and covers the locked app. */
+        @Volatile
+        var isReady: Boolean = false
+            private set
     }
 }

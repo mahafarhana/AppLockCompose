@@ -61,5 +61,5 @@ If it were delayed or stopped, locked apps would open without a lock. No other f
 
 **Video:** record the notification, then opening a locked app and unlocking it.
 
-## Release notes (1.1.0)
-First release. Lock your apps with a PIN, pattern, password or fingerprint.
+## Release notes (1.1.1)
+Fixed: locked apps could open without a lock on some phones when fingerprint was used. The app is now hidden while the fingerprint screen opens. Added setup help for Xiaomi, Redmi and POCO phones.

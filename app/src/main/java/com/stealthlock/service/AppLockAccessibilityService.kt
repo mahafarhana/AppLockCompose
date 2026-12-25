@@ -8,6 +8,7 @@ class AppLockAccessibilityService : AccessibilityService() {
     // Android reconnects this service after the phone kills the app, so bring the guard back with it
     override fun onServiceConnected() {
         super.onServiceConnected()
+        isConnected = true
         AppLockMonitorService.start(this)
     }
 
@@ -28,7 +29,17 @@ class AppLockAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    override fun onDestroy() {
+        isConnected = false
+        super.onDestroy()
+    }
+
     companion object {
+        /** Some phones stop this service with "Clear all" and still show it as on. */
+        @Volatile
+        var isConnected: Boolean = false
+            private set
+
         @Volatile
         var onPackageDetected: ((String) -> Unit)? = null
     }

@@ -117,9 +117,11 @@ import com.stealthlock.data.RelockPolicy
 import com.stealthlock.data.SecurityRepository
 import com.stealthlock.service.AppLockAccessibilityService
 import com.stealthlock.service.AppLockMonitorService
+import com.stealthlock.service.XiaomiSettings
 import com.stealthlock.ui.lock.LockOverlayScreen
 import com.stealthlock.ui.lock.PatternCanvasComposable
 import com.stealthlock.ui.theme.ObsidianColors
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private data class PatternPresetItem(
@@ -168,6 +170,8 @@ fun VaultHomeScreen(
     val hasOverlay = remember(resumeNonce) {
         Settings.canDrawOverlays(context)
     }
+    val xiaomiSetupNeeded = remember(resumeNonce) { XiaomiSettings.needsSetup(context) }
+    val guardReady = hasDetection && hasOverlay && !xiaomiSetupNeeded
 
     // Load installed apps & real icons ONCE so toggling locks never re-queries or jumps scroll position
     LaunchedEffect(Unit) {
@@ -193,7 +197,7 @@ fun VaultHomeScreen(
                 actions = {
                     TextButton(
                         onClick = {
-                            if (hasDetection && hasOverlay) {
+                            if (guardReady) {
                                 AppLockMonitorService.start(context)
                             } else {
                                 selectedTab = 2
@@ -201,8 +205,8 @@ fun VaultHomeScreen(
                         }
                     ) {
                         Text(
-                            text = if (hasDetection && hasOverlay) "Guard Active" else "Setup Guard",
-                            color = if (hasDetection && hasOverlay) ObsidianColors.VerifiedEmerald else ObsidianColors.WarningAmber,
+                            text = if (guardReady) "Guard Active" else "Setup Guard",
+                            color = if (guardReady) ObsidianColors.VerifiedEmerald else ObsidianColors.WarningAmber,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -246,7 +250,8 @@ fun VaultHomeScreen(
                     isLoading = isLoadingApps,
                     lockedPackages = config.lockedPackages,
                     query = searchQuery,
-                    permissionsReady = hasDetection && hasOverlay,
+                    permissionsReady = guardReady,
+                    onlyXiaomiSetupLeft = hasDetection && hasOverlay && xiaomiSetupNeeded,
                     onOpenPermissions = { selectedTab = 2 },
                     onQueryChange = { searchQuery = it },
                     onToggleLock = { pkg ->
@@ -278,6 +283,7 @@ private fun AppsTab(
     lockedPackages: Set<String>,
     query: String,
     permissionsReady: Boolean,
+    onlyXiaomiSetupLeft: Boolean,
     onOpenPermissions: () -> Unit,
     onQueryChange: (String) -> Unit,
     onToggleLock: (String) -> Unit
@@ -308,13 +314,17 @@ private fun AppsTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Permissions needed to lock over apps",
+                            text = if (onlyXiaomiSetupLeft) "One more step on this phone" else "Permissions needed to lock over apps",
                             color = ObsidianColors.OnSurface,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Grant Display Over Other Apps and Usage Access (or Accessibility).",
+                            text = if (onlyXiaomiSetupLeft) {
+                                "Allow pop-up windows and Autostart, or your locked apps may open without a lock."
+                            } else {
+                                "Grant Display Over Other Apps and Usage Access (or Accessibility)."
+                            },
                             color = ObsidianColors.OnSurfaceVariant,
                             fontSize = 11.sp
                         )
@@ -1315,8 +1325,20 @@ private fun PermissionsTab(
             true
         }
     }
+    var accessibilityStopped by remember { mutableStateOf(false) }
+    LaunchedEffect(resumeNonce) {
+        // Android may need a moment to connect the service after AppLock starts
+        delay(2_000L)
+        accessibilityStopped = isAccessibilityEnabled(context) && !AppLockAccessibilityService.isConnected
+    }
     val batteryIgnored = remember(resumeNonce) { isBatteryOptimizationIgnored(context) }
     val coreReady = hasOverlay && (hasUsage || hasAccessibility)
+    val popupAllowed = remember(resumeNonce) { XiaomiSettings.isBackgroundPopupAllowed(context) }
+    val autostartAllowed = remember(resumeNonce) { XiaomiSettings.isAutostartAllowed(context) }
+    val appInfoIntent = Intent(
+        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+        Uri.parse("package:${context.packageName}")
+    )
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -1365,6 +1387,49 @@ private fun PermissionsTab(
             }
         }
 
+        if (XiaomiSettings.isXiaomiPhone()) {
+            item {
+                PermissionRow(
+                    title = "Pop-up Windows (Required on this phone)",
+                    subtitle = if (popupAllowed == true) {
+                        "The fingerprint screen can open over locked apps"
+                    } else {
+                        "Open Other permissions -> Display pop-up windows while running in the background -> Always allow"
+                    },
+                    granted = popupAllowed == true,
+                    pendingText = if (popupAllowed == null) "Check that it is allowed" else "Action required",
+                    buttonText = "Open",
+                    onGrant = {
+                        launchFirstSupported(
+                            context = context,
+                            launcher = launchSettings,
+                            intents = XiaomiSettings.popupSettingsIntents(context) + appInfoIntent
+                        )
+                    }
+                )
+            }
+            item {
+                PermissionRow(
+                    title = "Autostart (Required on this phone)",
+                    subtitle = if (autostartAllowed == true) {
+                        "AppLock can start again after Clear all"
+                    } else {
+                        "Without it, Clear all stops AppLock and your apps stay unlocked. Turn AppLock on in the list."
+                    },
+                    granted = autostartAllowed == true,
+                    pendingText = if (autostartAllowed == null) "Check that AppLock is on" else "Action required",
+                    buttonText = "Open",
+                    onGrant = {
+                        launchFirstSupported(
+                            context = context,
+                            launcher = launchSettings,
+                            intents = XiaomiSettings.autostartSettingsIntents() + appInfoIntent
+                        )
+                    }
+                )
+            }
+        }
+
         item {
             PermissionRow(
                 title = "Display Over Other Apps (Required)",
@@ -1409,8 +1474,14 @@ private fun PermissionsTab(
         item {
             PermissionRow(
                 title = "Accessibility Service (Optional, Faster)",
-                subtitle = if (hasAccessibility) "Shows the lock screen as soon as an app opens" else "Open Downloaded/Installed Apps -> AppLock -> On",
-                granted = hasAccessibility,
+                subtitle = when {
+                    accessibilityStopped -> "The phone stopped it. Open Accessibility and turn AppLock off and on again."
+                    hasAccessibility -> "Shows the lock screen as soon as an app opens"
+                    else -> "Open Downloaded/Installed Apps -> AppLock -> On"
+                },
+                granted = hasAccessibility && !accessibilityStopped,
+                pendingText = if (accessibilityStopped) "Stopped, locking is slower" else "Action required",
+                buttonText = if (accessibilityStopped) "Open" else "Grant",
                 onGrant = { showAccessibilityDisclosure = true }
             )
         }

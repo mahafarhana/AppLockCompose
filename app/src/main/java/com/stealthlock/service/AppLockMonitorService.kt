@@ -21,6 +21,7 @@ import androidx.lifecycle.lifecycleScope
 import com.stealthlock.MainActivity
 import com.stealthlock.R
 import com.stealthlock.StealthLockApp
+import com.stealthlock.data.LockConfig
 import com.stealthlock.data.LockModule
 import com.stealthlock.data.RelockPolicy
 import com.stealthlock.ui.lock.BiometricHostActivity
@@ -199,6 +200,8 @@ class AppLockMonitorService : LifecycleService() {
         val currentPkg = detection.pkg
         if (isTransientSystemPackage(currentPkg)) return@withLock
         if (overlayManager.isShowing && hasLeftOverlayTarget(detection)) overlayManager.dismissOverlay()
+        // The fingerprint screen came up late, after the PIN took its place: only one of them may stay
+        if (overlayManager.isShowing && BiometricHostActivity.isShowing) overlayManager.dismissOverlay()
         if (overlayManager.isShowing || BiometricHostActivity.isShowing || LockScreenActivity.isShowing) {
             return@withLock
         }
@@ -215,19 +218,56 @@ class AppLockMonitorService : LifecycleService() {
                 // No credential exists yet (updated from a version with defaults): finish setup first
                 launchVaultSetup()
             } else if (config.unlockModule == LockModule.FINGERPRINT) {
-                launchBiometricHost(currentPkg)
+                showFingerprintLock(detection, config)
             } else {
-                overlayBasis = detection
-                val shown = overlayManager.showLockOverlay(
-                    packageName = currentPkg,
-                    config = config,
-                    onBiometricRequested = { launchBiometricHost(currentPkg) },
-                    onCancelled = { repo.markLockCancelled(currentPkg) }
-                )
-                if (!shown) {
-                    launchFallbackLockActivity(currentPkg)
-                }
+                showOverlayLock(detection, config)
             }
+        }
+    }
+
+    private fun showOverlayLock(detection: Detection, config: LockConfig, method: LockModule? = null) {
+        overlayBasis = detection
+        val shown = overlayManager.showLockOverlay(
+            packageName = detection.pkg,
+            config = config,
+            methodOverride = method,
+            onBiometricRequested = { launchBiometricHost(detection.pkg) },
+            onCancelled = { repo.markLockCancelled(detection.pkg) }
+        )
+        if (!shown) launchFallbackLockActivity(detection.pkg)
+    }
+
+    /**
+     * Some phones silently block a screen that a background app opens. The locked app must never stay open
+     * because of that, so the PIN, pattern or password takes over when the fingerprint screen does not appear.
+     */
+    private suspend fun showFingerprintLock(detection: Detection, config: LockConfig) {
+        if (XiaomiSettings.isBackgroundPopupAllowed(this) == false) {
+            showOverlayLock(detection, config, config.knowledgeModule)
+            return
+        }
+        // The fingerprint screen can take a second to open. Hide the locked app until then.
+        overlayManager.showCover()
+        try {
+            launchBiometricHost(detection.pkg)
+            waitUntil(FINGERPRINT_START_MS) { BiometricHostActivity.isShowing }
+            if (BiometricHostActivity.isShowing) {
+                waitUntil(FINGERPRINT_DRAW_MS) { BiometricHostActivity.isReady }
+                return
+            }
+            // The user may have left, or turned the screen off, while waiting
+            if (!isScreenInteractive || currentDetection()?.pkg != detection.pkg) return
+            showOverlayLock(detection, config, config.knowledgeModule)
+        } finally {
+            overlayManager.hideCover()
+        }
+    }
+
+    private suspend fun waitUntil(timeoutMs: Long, condition: () -> Boolean) {
+        var waitedMs = 0L
+        while (!condition() && waitedMs < timeoutMs) {
+            delay(50L)
+            waitedMs += 50L
         }
     }
 
@@ -326,6 +366,7 @@ class AppLockMonitorService : LifecycleService() {
     override fun onDestroy() {
         AppLockAccessibilityService.onPackageDetected = null
         overlayManager.dismissOverlay()
+        overlayManager.hideCover()
         runCatching { unregisterReceiver(screenReceiver) }
         super.onDestroy()
     }
@@ -334,6 +375,8 @@ class AppLockMonitorService : LifecycleService() {
         const val NOTIFICATION_ID = 1001
         private const val USAGE_CATCH_UP_MS = 2_000L
         private const val LATE_SIGNAL_MS = 5_000L
+        private const val FINGERPRINT_START_MS = 1_500L
+        private const val FINGERPRINT_DRAW_MS = 500L
         const val EXTRA_FOREGROUND_PACKAGE = "extra_foreground_package"
 
         fun start(context: Context, foregroundPackage: String? = null) {
