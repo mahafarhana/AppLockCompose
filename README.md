@@ -1,5 +1,27 @@
 # AppLock (Play Console Ready Android Studio Project)
 
+## Screenshots
+
+### Setup and settings
+
+| Create your PIN | Unlock methods | Settings | Choose apps to lock | 
+|---|---|---|---|
+| <img src="docs/screenshots/01-create-pin.png" width="200" alt="Create your PIN"> | <img src="docs/screenshots/02-unlock-methods.png" width="200" alt="Unlock methods"> | <img src="docs/screenshots/03-settings.png" width="200" alt="Settings"> | <img src="docs/screenshots/04-locked-apps.png" width="200" alt="Choose apps to lock"> | 
+
+| Permissions | More permissions | Pattern presets | Draw a pattern | 
+|---|---|---|---|
+| <img src="docs/screenshots/05-permissions.png" width="200" alt="Permissions"> | <img src="docs/screenshots/06-permissions-more.png" width="200" alt="More permissions"> | <img src="docs/screenshots/07-pattern-presets.png" width="200" alt="Pattern presets"> | <img src="docs/screenshots/08-draw-pattern.png" width="200" alt="Draw a pattern"> | 
+
+### Lock screens
+
+| PIN | Pattern | Password | Fingerprint | 
+|---|---|---|---|
+| <img src="docs/screenshots/10-pin-lock.png" width="200" alt="PIN"> | <img src="docs/screenshots/11-pattern-lock.png" width="200" alt="Pattern"> | <img src="docs/screenshots/14-password-lock.png" width="200" alt="Password"> | <img src="docs/screenshots/13-fingerprint.png" width="200" alt="Fingerprint"> | 
+
+| Too many wrong attempts | Confirm before changes | 
+|---|---|
+| <img src="docs/screenshots/12-too-many-attempts.png" width="200" alt="Too many wrong attempts"> | <img src="docs/screenshots/09-confirm-current-pin.png" width="200" alt="Confirm before changes"> | 
+
 ## How to Open & Run
 1. Unzip this folder (`AppLockCompose`).
 2. Open **Android Studio** -> **File -> Open** -> select the `AppLockCompose` folder.
