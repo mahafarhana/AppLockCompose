@@ -1,4 +1,4 @@
-package com.stealthlock.compose
+package com.stealthlock
 
 import android.os.Bundle
 import android.view.WindowManager
@@ -16,14 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import com.stealthlock.compose.data.LockConfig
-import com.stealthlock.compose.data.LockModule
-import com.stealthlock.compose.service.AppLockMonitorService
-import com.stealthlock.compose.ui.lock.LockOverlayScreen
-import com.stealthlock.compose.ui.theme.StealthLockTheme
-import com.stealthlock.compose.ui.vault.PinSetupScreen
-import com.stealthlock.compose.ui.vault.VaultHomeScreen
-import com.stealthlock.compose.ui.vault.VaultSession
+import com.stealthlock.data.LockConfig
+import com.stealthlock.data.LockModule
+import com.stealthlock.service.AppLockMonitorService
+import com.stealthlock.ui.lock.LockOverlayScreen
+import com.stealthlock.ui.theme.StealthLockTheme
+import com.stealthlock.ui.vault.PinSetupScreen
+import com.stealthlock.ui.vault.VaultHomeScreen
+import com.stealthlock.ui.vault.VaultSession
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {

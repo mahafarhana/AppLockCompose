@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.lock
+package com.stealthlock.ui.lock
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -21,8 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stealthlock.compose.data.LockModule
-import com.stealthlock.compose.ui.theme.ObsidianColors
+import com.stealthlock.data.LockModule
+import com.stealthlock.ui.theme.ObsidianColors
 
 @Composable
 fun BiometricGateComposable(

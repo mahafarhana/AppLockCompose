@@ -1,10 +1,10 @@
-package com.stealthlock.compose.receiver
+package com.stealthlock.receiver
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import com.stealthlock.compose.service.AppLockMonitorService
+import com.stealthlock.service.AppLockMonitorService
 
 class BootCompletedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

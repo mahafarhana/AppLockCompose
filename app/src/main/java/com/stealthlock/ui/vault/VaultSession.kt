@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.vault
+package com.stealthlock.ui.vault
 
 import android.os.SystemClock
 import androidx.compose.runtime.getValue

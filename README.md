@@ -23,8 +23,8 @@
 | <img src="docs/screenshots/12-too-many-attempts.png" width="200" alt="Too many wrong attempts"> | <img src="docs/screenshots/09-confirm-current-pin.png" width="200" alt="Confirm before changes"> | <img src="docs/screenshots/15-accessibility-consent.png" width="200" alt="Accessibility consent"> | <img src="docs/screenshots/16-privacy.png" width="200" alt="Privacy policy"> | 
 
 ## How to Open & Run
-1. Unzip this folder (`AppLockCompose`).
-2. Open **Android Studio** -> **File -> Open** -> select the `AppLockCompose` folder.
+1. Unzip this folder (`AppLock`).
+2. Open **Android Studio** -> **File -> Open** -> select the `AppLock` folder.
 3. Wait for Gradle Sync to finish (uses Gradle 8.11.1, AGP 8.10.1, Kotlin 2.1.20, targetSdk 36, Jetpack Compose BOM).
 4. Note before publishing on Google Play: update `applicationId` in `app/build.gradle.kts` (currently `com.applock.securevault`) to your own unique reverse-domain package ID.
 5. Click **Run** on an Android device or emulator (API 26+).

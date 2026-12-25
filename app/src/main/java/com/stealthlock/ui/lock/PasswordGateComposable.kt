@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.lock
+package com.stealthlock.ui.lock
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +35,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stealthlock.compose.ui.theme.ObsidianColors
+import com.stealthlock.ui.theme.ObsidianColors
 
 @Composable
 fun PasswordGateComposable(

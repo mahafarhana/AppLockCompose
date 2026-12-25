@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.vault
+package com.stealthlock.ui.vault
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stealthlock.compose.ui.theme.ObsidianColors
+import com.stealthlock.ui.theme.ObsidianColors
 
 /** Shown until the user has chosen their own PIN. */
 @Composable

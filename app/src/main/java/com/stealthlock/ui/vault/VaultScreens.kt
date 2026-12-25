@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.vault
+package com.stealthlock.ui.vault
 
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
@@ -109,17 +109,17 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.stealthlock.compose.R
-import com.stealthlock.compose.data.InstalledAppInfo
-import com.stealthlock.compose.data.LockConfig
-import com.stealthlock.compose.data.LockModule
-import com.stealthlock.compose.data.RelockPolicy
-import com.stealthlock.compose.data.SecurityRepository
-import com.stealthlock.compose.service.AppLockAccessibilityService
-import com.stealthlock.compose.service.AppLockMonitorService
-import com.stealthlock.compose.ui.lock.LockOverlayScreen
-import com.stealthlock.compose.ui.lock.PatternCanvasComposable
-import com.stealthlock.compose.ui.theme.ObsidianColors
+import com.stealthlock.R
+import com.stealthlock.data.InstalledAppInfo
+import com.stealthlock.data.LockConfig
+import com.stealthlock.data.LockModule
+import com.stealthlock.data.RelockPolicy
+import com.stealthlock.data.SecurityRepository
+import com.stealthlock.service.AppLockAccessibilityService
+import com.stealthlock.service.AppLockMonitorService
+import com.stealthlock.ui.lock.LockOverlayScreen
+import com.stealthlock.ui.lock.PatternCanvasComposable
+import com.stealthlock.ui.theme.ObsidianColors
 import kotlinx.coroutines.launch
 
 private data class PatternPresetItem(

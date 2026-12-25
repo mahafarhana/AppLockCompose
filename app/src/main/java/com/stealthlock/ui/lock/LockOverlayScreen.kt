@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.lock
+package com.stealthlock.ui.lock
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -32,11 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stealthlock.compose.data.LockConfig
-import com.stealthlock.compose.data.LockModule
-import com.stealthlock.compose.data.SecurityRepository
-import com.stealthlock.compose.data.VerifyResult
-import com.stealthlock.compose.ui.theme.ObsidianColors
+import com.stealthlock.data.LockConfig
+import com.stealthlock.data.LockModule
+import com.stealthlock.data.SecurityRepository
+import com.stealthlock.data.VerifyResult
+import com.stealthlock.ui.theme.ObsidianColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt

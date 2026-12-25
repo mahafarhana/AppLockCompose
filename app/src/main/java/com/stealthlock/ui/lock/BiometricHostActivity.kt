@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.lock
+package com.stealthlock.ui.lock
 
 import android.content.Intent
 import android.os.Bundle
@@ -13,17 +13,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import com.stealthlock.compose.StealthLockApp
-import com.stealthlock.compose.data.LockConfig
-import com.stealthlock.compose.data.LockModule
-import com.stealthlock.compose.ui.theme.StealthLockTheme
+import com.stealthlock.StealthLockApp
+import com.stealthlock.data.LockConfig
+import com.stealthlock.data.LockModule
+import com.stealthlock.ui.theme.StealthLockTheme
 import kotlinx.coroutines.launch
 
-class LockScreenActivity : AppCompatActivity() {
+class BiometricHostActivity : AppCompatActivity() {
 
     private val repo by lazy { (application as StealthLockApp).securityRepository }
-    private var currentConfig by mutableStateOf<LockConfig?>(null)
+    private var showGateUi by mutableStateOf(false)
+    private var currentConfig by mutableStateOf(LockConfig())
     private var targetPackage: String = ""
+    private var promptActive = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,26 +47,39 @@ class LockScreenActivity : AppCompatActivity() {
                     WindowManager.LayoutParams.FLAG_SECURE
                 )
             }
-            if (cfg.unlockModule == LockModule.FINGERPRINT) {
+
+            val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+            val canBio = runCatching {
+                BiometricManager.from(this@BiometricHostActivity)
+                    .canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+            }.getOrDefault(false)
+
+            if (canBio) {
                 launchBiometricPrompt(cfg)
+            } else {
+                showGateUi = true
             }
         }
 
         setContent {
             StealthLockTheme {
-                val config = currentConfig ?: return@StealthLockTheme
-                LockOverlayScreen(
-                    config = config,
-                    targetAppLabel = repo.resolveAppName(targetPackage),
-                    repo = repo,
-                    onTriggerBiometric = { launchBiometricPrompt(config) },
-                    onUnlocked = {
-                        repo.markTemporarilyUnlocked(targetPackage)
-                        isShowing = false
-                        finish()
-                    },
-                    onCancelToHome = { exitToHome() }
-                )
+                if (showGateUi) {
+                    val methodToShow = currentConfig.knowledgeModule ?: LockModule.FINGERPRINT
+                    LockOverlayScreen(
+                        config = currentConfig,
+                        targetAppLabel = repo.resolveAppName(targetPackage),
+                        activeMethodOverride = methodToShow,
+                        repo = repo,
+                        onTriggerBiometric = { launchBiometricPrompt(currentConfig) },
+                        onUnlocked = {
+                            repo.markTemporarilyUnlocked(targetPackage)
+                            isShowing = false
+                            finish()
+                        },
+                        onCancelToHome = { exitToHome() }
+                    )
+                }
             }
         }
     }
@@ -86,24 +101,37 @@ class LockScreenActivity : AppCompatActivity() {
     }
 
     private fun launchBiometricPrompt(config: LockConfig) {
-        if (isFinishing || isDestroyed) return
+        if (promptActive || isFinishing || isDestroyed) return
+        promptActive = true
+
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
             BiometricManager.Authenticators.BIOMETRIC_WEAK
-        val canBio = runCatching {
-            BiometricManager.from(this)
-                .canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
-        }.getOrDefault(false)
-        if (!canBio) return
-
+        val executor = ContextCompat.getMainExecutor(this)
         val prompt = BiometricPrompt(
             this,
-            ContextCompat.getMainExecutor(this),
+            executor,
             object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    promptActive = false
                     if (isFinishing || isDestroyed) return
                     repo.markTemporarilyUnlocked(targetPackage)
                     isShowing = false
                     finish()
+                }
+
+                override fun onAuthenticationFailed() {
+                    // System BiometricPrompt handles retry count natively
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    promptActive = false
+                    if (isFinishing || isDestroyed) return
+                    if (errorCode == BiometricPrompt.ERROR_USER_CANCELED) {
+                        exitToHome()
+                    } else {
+                        // Any other failure leads to the PIN, pattern or password, never a dead end
+                        showGateUi = true
+                    }
                 }
             }
         )
@@ -115,7 +143,12 @@ class LockScreenActivity : AppCompatActivity() {
             .setAllowedAuthenticators(authenticators)
             .build()
 
-        runCatching { prompt.authenticate(info) }
+        runCatching {
+            prompt.authenticate(info)
+        }.onFailure {
+            promptActive = false
+            showGateUi = true
+        }
     }
 
     companion object {

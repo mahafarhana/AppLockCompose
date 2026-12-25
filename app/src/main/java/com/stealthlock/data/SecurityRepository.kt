@@ -1,4 +1,4 @@
-package com.stealthlock.compose.data
+package com.stealthlock.data
 
 import android.content.Context
 import android.content.Intent

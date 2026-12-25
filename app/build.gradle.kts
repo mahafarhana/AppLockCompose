@@ -14,7 +14,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.stealthlock.compose"
+    namespace = "com.stealthlock"
     compileSdk = 36
 
     defaultConfig {

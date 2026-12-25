@@ -1,4 +1,4 @@
-package com.stealthlock.compose.service
+package com.stealthlock.service
 
 import android.app.AppOpsManager
 import android.app.Notification
@@ -18,13 +18,13 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
-import com.stealthlock.compose.MainActivity
-import com.stealthlock.compose.R
-import com.stealthlock.compose.StealthLockApp
-import com.stealthlock.compose.data.LockModule
-import com.stealthlock.compose.data.RelockPolicy
-import com.stealthlock.compose.ui.lock.BiometricHostActivity
-import com.stealthlock.compose.ui.lock.LockScreenActivity
+import com.stealthlock.MainActivity
+import com.stealthlock.R
+import com.stealthlock.StealthLockApp
+import com.stealthlock.data.LockModule
+import com.stealthlock.data.RelockPolicy
+import com.stealthlock.ui.lock.BiometricHostActivity
+import com.stealthlock.ui.lock.LockScreenActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch

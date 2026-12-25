@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.theme
+package com.stealthlock.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme

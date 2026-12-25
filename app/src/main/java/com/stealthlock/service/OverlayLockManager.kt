@@ -1,4 +1,4 @@
-package com.stealthlock.compose.service
+package com.stealthlock.service
 
 import android.content.Context
 import android.content.Intent
@@ -22,10 +22,10 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.stealthlock.compose.data.LockConfig
-import com.stealthlock.compose.data.SecurityRepository
-import com.stealthlock.compose.ui.lock.LockOverlayScreen
-import com.stealthlock.compose.ui.theme.StealthLockTheme
+import com.stealthlock.data.LockConfig
+import com.stealthlock.data.SecurityRepository
+import com.stealthlock.ui.lock.LockOverlayScreen
+import com.stealthlock.ui.theme.StealthLockTheme
 
 class OverlayLockManager(
     private val context: Context,

@@ -1,4 +1,4 @@
-package com.stealthlock.compose.ui.lock
+package com.stealthlock.ui.lock
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stealthlock.compose.ui.theme.ObsidianColors
+import com.stealthlock.ui.theme.ObsidianColors
 
 @Composable
 fun PinPadComposable(

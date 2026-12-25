@@ -1,10 +1,10 @@
-package com.stealthlock.compose
+package com.stealthlock
 
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import com.stealthlock.compose.data.SecurityRepository
+import com.stealthlock.data.SecurityRepository
 
 class StealthLockApp : Application() {
 
