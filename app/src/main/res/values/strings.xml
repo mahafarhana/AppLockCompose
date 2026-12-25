@@ -1,4 +1,13 @@
 <resources>
     <string name="app_name">AppLock</string>
-    <string name="accessibility_service_description">Detects protected apps entering the foreground so your chosen PIN, Pattern, Fingerprint, or Password screen appears immediately.</string>
+    <string name="accessibility_service_description">Tells AppLock which app you open, so your PIN, pattern, password or fingerprint screen appears right away for the apps you locked. It does not read what is on your screen and does not collect or share any data.</string>
+
+    <string name="accessibility_disclosure_title">Use of the Accessibility service</string>
+    <string name="accessibility_disclosure_body">AppLock uses Android\'s AccessibilityService API to know which app you open, so it can show the lock screen right away for the apps you chose to lock.\n\n• What it accesses: the name of the app that opens on your screen.\n• What it does not do: it does not read text, messages, passwords or anything else on your screen, and it does not tap or type for you.\n• Your data: nothing is collected, stored or shared. AppLock has no internet access.\n\nThis is optional. AppLock also works with Usage Access only. You can turn it off at any time in Settings &gt; Accessibility.</string>
+    <string name="accessibility_disclosure_agree">Agree</string>
+    <string name="accessibility_disclosure_decline">No thanks</string>
+
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_body">AppLock does not collect, send, sell or share any personal data. It has no internet access, no ads and no tracking.\n\nStored only on your phone\n• Your PIN, pattern and password, saved as salted hashes and never as readable text\n• Your settings and the list of apps you locked\n\nUsed on your phone, but not stored or shared\n• Which app is open (Usage Access or Accessibility), to know when to show the lock screen\n• The list of apps with an icon on your home screen, so you can choose which to lock\n• Fingerprint: Android checks it. AppLock only learns whether it matched and never sees your fingerprint.\n\nDeleting your data\nUninstall AppLock or clear its storage in Settings. Its data is not included in backups.</string>
+    <string name="close">Close</string>
 </resources>

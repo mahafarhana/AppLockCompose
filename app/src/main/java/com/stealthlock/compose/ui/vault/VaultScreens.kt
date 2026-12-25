@@ -38,9 +38,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CheckCircle
@@ -48,6 +50,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -90,6 +93,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -105,6 +109,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.stealthlock.compose.R
 import com.stealthlock.compose.data.InstalledAppInfo
 import com.stealthlock.compose.data.LockConfig
 import com.stealthlock.compose.data.LockModule
@@ -1265,6 +1270,41 @@ private fun PermissionsTab(
         }
     }
 
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    var showPrivacyPolicy by remember { mutableStateOf(false) }
+
+    // Google Play requires this explanation and consent before the user is sent to Accessibility settings
+    if (showAccessibilityDisclosure) {
+        InfoDialog(
+            title = stringResource(R.string.accessibility_disclosure_title),
+            body = stringResource(R.string.accessibility_disclosure_body),
+            confirmText = stringResource(R.string.accessibility_disclosure_agree),
+            onConfirm = {
+                showAccessibilityDisclosure = false
+                launchFirstSupported(
+                    context = context,
+                    launcher = launchSettings,
+                    intents = listOf(
+                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                        Intent(Settings.ACTION_SETTINGS)
+                    )
+                )
+            },
+            dismissText = stringResource(R.string.accessibility_disclosure_decline),
+            onDismiss = { showAccessibilityDisclosure = false }
+        )
+    }
+
+    if (showPrivacyPolicy) {
+        InfoDialog(
+            title = stringResource(R.string.privacy_title),
+            body = stringResource(R.string.privacy_body),
+            confirmText = stringResource(R.string.close),
+            onConfirm = { showPrivacyPolicy = false },
+            onDismiss = { showPrivacyPolicy = false }
+        )
+    }
+
     val hasOverlay = remember(resumeNonce) { Settings.canDrawOverlays(context) }
     val hasUsage = remember(resumeNonce) { hasUsageStatsPermission(context) }
     val hasAccessibility = remember(resumeNonce) { isAccessibilityEnabled(context) }
@@ -1368,19 +1408,10 @@ private fun PermissionsTab(
 
         item {
             PermissionRow(
-                title = "Accessibility Service (Instant Trigger)",
-                subtitle = if (hasAccessibility) "Zero-delay window transition detection active" else "Open Downloaded/Installed Apps -> AppLock -> On",
+                title = "Accessibility Service (Optional, Faster)",
+                subtitle = if (hasAccessibility) "Shows the lock screen as soon as an app opens" else "Open Downloaded/Installed Apps -> AppLock -> On",
                 granted = hasAccessibility,
-                onGrant = {
-                    launchFirstSupported(
-                        context = context,
-                        launcher = launchSettings,
-                        intents = listOf(
-                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
-                            Intent(Settings.ACTION_SETTINGS)
-                        )
-                    )
-                }
+                onGrant = { showAccessibilityDisclosure = true }
             )
         }
 
@@ -1441,7 +1472,39 @@ private fun PermissionsTab(
                 }
             )
         }
+
+        item {
+            TextButton(onClick = { showPrivacyPolicy = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.privacy_title), color = ObsidianColors.OnSurfaceVariant, fontSize = 12.sp)
+            }
+        }
     }
+}
+
+@Composable
+private fun InfoDialog(
+    title: String,
+    body: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    dismissText: String? = null
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = ObsidianColors.SurfaceContainerHigh,
+        title = { Text(title, color = ObsidianColors.OnSurface, fontSize = 18.sp) },
+        text = {
+            Text(
+                text = body,
+                color = ObsidianColors.OnSurfaceVariant,
+                fontSize = 13.sp,
+                modifier = Modifier.verticalScroll(rememberScrollState())
+            )
+        },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(confirmText) } },
+        dismissButton = dismissText?.let { { TextButton(onClick = onDismiss) { Text(it) } } }
+    )
 }
 
 @Composable
