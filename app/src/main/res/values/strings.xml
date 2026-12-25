@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AppLock</string>
+    <string name="accessibility_service_description">Detects protected apps entering the foreground so your chosen PIN, Pattern, Fingerprint, or Password screen appears immediately.</string>
+</resources>
